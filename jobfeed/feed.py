@@ -1,4 +1,5 @@
 """Tiny job feed for freshers. Read data/jobs.json, clean it, and filter it."""
+from datetime import datetime, timezone
 import json
 import re
 from pathlib import Path
@@ -92,6 +93,22 @@ def fresher_feed(jobs):
     return [dict(j, city=normalize_city(j.get("city"))) for j in dedupe(jobs) if is_fresher(j)]
 
 
+def _posted_on_sort_key(job):
+    raw = job.get("posted_on")
+    if not isinstance(raw, str):
+        return (0, datetime.min, "")
+    cleaned = raw.strip()
+    if not cleaned:
+        return (0, datetime.min, "")
+    try:
+        dt = datetime.fromisoformat(cleaned)
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(timezone.utc).replace(tzinfo=None)
+        return (2, dt, cleaned)
+    except ValueError:
+        return (1, datetime.min, cleaned)
+
+
 def search(jobs, city=None, role_contains=None, fresher_only=True):
     """Search jobs by city, title substring, and entry-level experience, sorted newest first."""
     if not jobs:
@@ -130,8 +147,5 @@ def search(jobs, city=None, role_contains=None, fresher_only=True):
 
         results.append(dict(job))
 
-    results.sort(
-        key=lambda j: j.get("posted_on") if isinstance(j.get("posted_on"), str) else "",
-        reverse=True,
-    )
+    results.sort(key=_posted_on_sort_key, reverse=True)
     return results

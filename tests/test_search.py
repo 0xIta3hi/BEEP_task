@@ -191,3 +191,19 @@ def test_live_http_server():
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_search_sorts_newest_first_with_missing_or_invalid_dates():
+    jobs = [
+        {"id": "missing", "title": "Dev", "city": "Pune", "experience": "0 yrs"},
+        {"id": "older", "title": "Dev", "city": "Pune", "experience": "0 yrs", "posted_on": "2026-11-05"},
+        {"id": "blank", "title": "Dev", "city": "Pune", "experience": "0 yrs", "posted_on": "   "},
+        {"id": "newest", "title": "Dev", "city": "Pune", "experience": "0 yrs", "posted_on": "2026-11-28"},
+        {"id": "none_date", "title": "Dev", "city": "Pune", "experience": "0 yrs", "posted_on": None},
+        {"id": "invalid", "title": "Dev", "city": "Pune", "experience": "0 yrs", "posted_on": "not-a-date"},
+        {"id": "middle", "title": "Dev", "city": "Pune", "experience": "0 yrs", "posted_on": "2026-11-15"},
+    ]
+    ids = [j["id"] for j in search(jobs)]
+    assert ids[:3] == ["newest", "middle", "older"]
+    assert ids[3] == "invalid"
+    assert set(ids[4:]) == {"missing", "blank", "none_date"}
